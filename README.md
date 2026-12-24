@@ -31,7 +31,8 @@ one admission land in both the training and the test data, and a random forest c
 | Random forest | 0.60 | **0.50** |
 
 The apparent signal was leakage. An AUC of 0.50 is a coin flip, and accuracy (66.4%) is no better than always
-answering "not abnormal". Run `python analysis/leakage_check.py` to reproduce this table.
+answering "not abnormal". Run `python analysis/leakage_check.py` to reproduce this table. The tuned R pipeline gives 0.50 for both
+models.
 
 > **Correction, December 2026.** An earlier version of this page reported emergency admissions as more
 > expensive, a right-skewed billing distribution, older Medicare patients and a chi-square p-value

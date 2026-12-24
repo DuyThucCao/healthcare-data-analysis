@@ -255,9 +255,7 @@ ggplotly(p_ab_cond, tooltip = "text")
 ```{r billing-by-outcome}
 p_billing_outcome <- health_clean %>%
   ggplot(aes(x = abnormal_result, y = billing_amount,
-             fill = abnormal_result,
-             text = paste("Result:", abnormal_result,
-                          "<br>Billing:", fmt_dollar(billing_amount)))) +
+             fill = abnormal_result)) +
   geom_violin(alpha = 0.6, trim = FALSE) +
   geom_boxplot(width = 0.12, outlier.alpha = 0.1, fill = "white") +
   scale_y_continuous(labels = scales::dollar_format()) +
@@ -266,7 +264,7 @@ p_billing_outcome <- health_clean %>%
   labs(title = "Billing Amount by Test Outcome",
        x = "Test Outcome", y = "Billing Amount")
 
-ggplotly(p_billing_outcome, tooltip = "text")
+ggplotly(p_billing_outcome)
 ```
 
 ### Abnormal Rate by Age Group and Admission Type
@@ -424,7 +422,7 @@ logistic_results <- tune_grid(
   resamples = health_folds,
   grid      = logistic_grid,
   metrics   = metric_set(roc_auc, accuracy, f_meas),
-  control   = control_grid(save_pred = TRUE, verbose = FALSE)
+  control   = control_grid(save_pred = TRUE, verbose = FALSE, event_level = "second")
 )
 
 # Best logistic configuration by ROC-AUC
@@ -447,7 +445,7 @@ rf_results <- tune_grid(
   resamples = health_folds,
   grid      = rf_grid,
   metrics   = metric_set(roc_auc, accuracy, f_meas),
-  control   = control_grid(save_pred = TRUE, verbose = FALSE)
+  control   = control_grid(save_pred = TRUE, verbose = FALSE, event_level = "second")
 )
 
 best_rf <- select_best(rf_results, metric = "roc_auc")
@@ -534,9 +532,11 @@ final_rf_wf       <- finalize_workflow(rf_wf, best_rf)
 
 # Fit on full training set, evaluate on test set
 final_logistic_fit <- last_fit(final_logistic_wf, health_split,
-                                metrics = metric_set(roc_auc, accuracy, f_meas))
+                                metrics = metric_set(roc_auc, accuracy, f_meas),
+                                control = control_last_fit(event_level = "second"))
 final_rf_fit       <- last_fit(final_rf_wf, health_split,
-                                metrics = metric_set(roc_auc, accuracy, f_meas))
+                                metrics = metric_set(roc_auc, accuracy, f_meas),
+                                control = control_last_fit(event_level = "second"))
 
 # Combine test-set metrics
 test_metrics <- bind_rows(
@@ -545,6 +545,7 @@ test_metrics <- bind_rows(
 ) %>%
   select(Model, .metric, .estimate) %>%
   pivot_wider(names_from = .metric, values_from = .estimate) %>%
+  select(Model, roc_auc, accuracy, f_meas) %>%
   mutate(across(where(is.numeric), ~ round(.x, 4)))
 
 knitr::kable(test_metrics,
@@ -570,7 +571,7 @@ autoplot(cm, type = "heatmap") +
 
 ```{r confusion-summary}
 # Readable summary
-cm_tbl <- summary(cm) %>%
+cm_tbl <- summary(cm, event_level = "second") %>%
   filter(.metric %in% c("accuracy", "sens", "spec", "ppv", "npv", "f_meas")) %>%
   select(.metric, .estimate) %>%
   mutate(
@@ -621,14 +622,14 @@ interp_tbl <- tibble(
     "Low F1 for Abnormal class",
     "Billing Amount is top predictor",
     "Demographic features contribute minimally",
-    "SMOTE improved recall but reduced precision"
+    "SMOTE did not help"
   ),
   Interpretation = c(
     "Available administrative features have weak discriminative power for test outcome. This is an honest negative finding — important in real healthcare analytics.",
     "The model struggles to identify true Abnormal cases, reflecting the label noise inherent in this synthetic dataset and the absence of clinical features.",
     "Impurity importance favors continuous variables with many distinct values. With an AUC near 0.50 the ranking carries no meaning.",
     "Age, gender, and blood type are poor predictors of test result when condition is already known — consistent with clinical intuition.",
-    "Resampling helped surface Abnormal predictions but created false positives. In a clinical setting, the cost of false positives vs. false negatives would guide this tradeoff."
+    "Even with oversampling, the random forest finds only about 2% of Abnormal cases in the test set. Resampling cannot create signal that the features do not hold."
   )
 )
 
