@@ -340,7 +340,7 @@
       <div class="card">
         <div class="card-icon">🔐</div>
         <h3>Privacy-First Practice</h3>
-        <p>Even on synthetic data, direct patient identifiers (name, doctor, hospital, room) are excluded from all preview tables and model inputs — modeling professional healthcare data handling standards.</p>
+        <p>Even with synthetic data, direct patient identifiers (name, doctor, hospital, room) are excluded from all preview tables and model inputs — modeling professional healthcare data handling standards.</p>
       </div>
       <div class="card">
         <div class="card-icon">📋</div>
@@ -359,19 +359,19 @@
 
     <div class="finding-card">
       <div class="finding-label">💵 Billing</div>
-      <p>Median billing is <strong>~$25,000</strong> per encounter, right-skewed with a meaningful tail of high-cost cases. Emergency admissions drive higher median billing across nearly every condition.</p>
+      <p>Median billing is <strong>$25,574</strong> per encounter with a symmetric spread. Emergency admissions do <strong>not</strong> cost more: their median is the lowest of the three types, and the gap is not significant (p = 0.74).</p>
     </div>
     <div class="finding-card orange">
       <div class="finding-label">🏥 Conditions</div>
-      <p><strong>Arthritis, Cancer, and Obesity</strong> have the highest median billing. Diabetes and Hypertension show the highest rates of Abnormal test results — a signal for care pathway prioritization.</p>
+      <p>Median billing runs from $24,991 (cancer) to $26,167 (obesity), a small gap (p = 0.051). Abnormal results range only from 32.6% to 34.3% across conditions.</p>
     </div>
     <div class="finding-card green">
       <div class="finding-label">📊 Statistical Tests</div>
-      <p>Chi-square confirms <strong>admission type mix differs significantly by condition</strong> (p &lt; 0.001). Age has a weak positive correlation with billing (r ≈ 0.01) — condition and admission type matter more.</p>
+      <p>Admission type and condition are <strong>barely related</strong> (chi-square p = 0.046, Cramer's V = 0.013). Age and billing are uncorrelated (r = -0.004, p = 0.38), and a regression explains 0.03% of billing variance.</p>
     </div>
     <div class="finding-card teal">
       <div class="finding-label">📅 Utilization</div>
-      <p>Weekday admissions are nearly <strong>uniformly distributed</strong>, suggesting this dataset captures a general inpatient population rather than a primarily elective-surgery facility.</p>
+      <p>Admissions are <strong>spread evenly</strong> across the seven weekdays (7,846 to 7,973 each), as expected from synthetic data.</p>
     </div>
   </div>
 </section>
@@ -405,7 +405,7 @@
           <td><span class="badge-neutral">~0.52</span></td>
           <td>~67%</td>
           <td>~0.51</td>
-          <td>Best model, captures non-linear structure</td>
+          <td>Barely above chance</td>
         </tr>
       </tbody>
     </table>
