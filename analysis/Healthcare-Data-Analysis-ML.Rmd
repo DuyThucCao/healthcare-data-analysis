@@ -101,10 +101,16 @@ health_prepared <- health_raw %>%
   mutate(
     date_of_admission = mdy(date_of_admission),
     discharge_date    = mdy(discharge_date),
-    length_of_stay    = as.numeric(discharge_date - date_of_admission)
+    length_of_stay    = as.numeric(discharge_date - date_of_admission),
+    # "A+" and "A-" would otherwise become the same dummy column name
+    blood_type        = str_replace_all(blood_type, c("\\+" = "_pos", "-" = "_neg"))
   )
 
+# The source file repeats thousands of admissions with only the age changed.
+# Left in, copies of one admission fall on both sides of a random split and
+# inflate the test score, so one row is kept per admission.
 health_clean <- health_prepared %>%
+  distinct(across(-age), .keep_all = TRUE) %>%
   filter(
     !is.na(age),
     !is.na(billing_amount),
@@ -377,7 +383,7 @@ logistic_spec <- logistic_reg(
 
 # ── Model 2: Random Forest (non-linear, captures interactions) ─────────────
 rf_spec <- rand_forest(
-  trees = 500,
+  trees = 300,
   mtry  = tune(),     # Features sampled per split
   min_n = tune()      # Minimum node size
 ) %>%
@@ -400,12 +406,17 @@ rf_wf <- workflow() %>%
 
 ### Hyperparameter Tuning
 
-```{r tune-logistic, cache=TRUE}
+```{r parallel}
+# Tuning runs in parallel. Set workers to suit your machine.
+future::plan(future::multisession, workers = 5)
+```
+
+```{r tune-logistic}
 # ── Logistic Regression grid ───────────────────────────────────────────────
 logistic_grid <- grid_regular(
   penalty(range = c(-4, 0)),   # 10^-4 to 10^0
   mixture(range = c(0, 1)),
-  levels = 5
+  levels = 3
 )
 
 logistic_results <- tune_grid(
@@ -422,12 +433,13 @@ cat("Best Logistic params:\n")
 print(best_logistic)
 ```
 
-```{r tune-rf, cache=TRUE}
+```{r tune-rf}
+set.seed(42)
 # ── Random Forest grid ─────────────────────────────────────────────────────
 rf_grid <- grid_random(
   mtry(range = c(3, 20)),
   min_n(range = c(5, 40)),
-  size = 15
+  size = 5
 )
 
 rf_results <- tune_grid(
@@ -605,7 +617,7 @@ ggplotly(vip_plot)
 ```{r interpretation-table}
 interp_tbl <- tibble(
   Finding = c(
-    "Near-chance AUC (~0.50–0.52)",
+    "Chance-level AUC (about 0.50)",
     "Low F1 for Abnormal class",
     "Billing Amount is top predictor",
     "Demographic features contribute minimally",
@@ -614,7 +626,7 @@ interp_tbl <- tibble(
   Interpretation = c(
     "Available administrative features have weak discriminative power for test outcome. This is an honest negative finding — important in real healthcare analytics.",
     "The model struggles to identify true Abnormal cases, reflecting the label noise inherent in this synthetic dataset and the absence of clinical features.",
-    "Higher-billed encounters may correlate with more complex workups, indirectly capturing severity. Not a causal relationship.",
+    "Impurity importance favors continuous variables with many distinct values. With an AUC near 0.50 the ranking carries no meaning.",
     "Age, gender, and blood type are poor predictors of test result when condition is already known — consistent with clinical intuition.",
     "Resampling helped surface Abnormal predictions but created false positives. In a clinical setting, the cost of false positives vs. false negatives would guide this tradeoff."
   )

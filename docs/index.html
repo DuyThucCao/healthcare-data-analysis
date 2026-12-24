@@ -283,7 +283,7 @@
 <section class="hero">
   <div class="hero-badge">Portfolio Project &middot; R &middot; Healthcare Analytics</div>
   <h1>Healthcare Utilization<br>&amp; Billing Analysis</h1>
-  <p>End-to-end data science project: exploratory analysis, interactive visualization, and a supervised ML pipeline predicting patient test outcomes across 55,000+ encounters.</p>
+  <p>End-to-end data science project: exploratory analysis, interactive visualization, and a supervised ML pipeline predicting patient test outcomes across 55,000+ synthetic encounters.</p>
   <div class="hero-actions">
     <a href="report.html" class="btn btn-primary">
       ▶ View Interactive Report
@@ -385,34 +385,28 @@
     <table class="model-table">
       <thead>
         <tr>
-          <th>Model</th>
-          <th>ROC-AUC (CV)</th>
-          <th>Accuracy</th>
-          <th>F1 Score</th>
-          <th>Notes</th>
+          <th>ROC-AUC, 5-fold cross-validation</th>
+          <th>All rows</th>
+          <th>One row per admission</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>Logistic Regression</strong><br><small>glmnet, L1/L2 tuned</small></td>
-          <td><span class="badge-neutral">~0.50</span></td>
-          <td>~67%</td>
-          <td>~0.50</td>
-          <td>Interpretable baseline</td>
+          <td><strong>Logistic Regression</strong></td>
+          <td>0.50</td>
+          <td><span class="badge-neutral">0.49</span></td>
         </tr>
         <tr>
-          <td><strong>Random Forest</strong><br><small>ranger, mtry + min_n tuned</small></td>
-          <td><span class="badge-neutral">~0.52</span></td>
-          <td>~67%</td>
-          <td>~0.51</td>
-          <td>Barely above chance</td>
+          <td><strong>Random Forest</strong></td>
+          <td>0.60</td>
+          <td><span class="badge-neutral">0.50</span></td>
         </tr>
       </tbody>
     </table>
 
     <div class="finding-card" style="margin-top: 20px;">
       <div class="finding-label">🧠 Interpretation</div>
-      <p>The near-chance AUC is an <strong>honest and important finding</strong>. Administrative features (demographics, condition, insurance) have weak predictive signal for test outcomes in this dataset. This demonstrates the ability to correctly diagnose and communicate a null result — a critical skill in applied data science. Real-world improvement would require clinical variables (vitals, labs, procedure codes).</p>
+      <p>The apparent signal was <strong>leakage</strong>. The source file repeats 5,488 admissions with only the age changed, so a random split puts copies of one admission in both training and test data. With one row per admission, both models do no better than a coin flip, and 66.4% accuracy is no better than always answering "not abnormal".</p>
     </div>
   </div>
 </section>
