@@ -1,0 +1,3 @@
+*.Rmd linguist-language=R
+docs/* linguist-generated=true
+analysis/leakage_check.py linguist-documentation=true

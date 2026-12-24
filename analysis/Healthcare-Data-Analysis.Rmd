@@ -51,7 +51,16 @@ This analysis is exploratory. It identifies patterns and associations, but it sh
 The first step is to load the dataset, standardize column names, convert dates, and create a few derived fields that make the analysis easier to interpret.
 
 ```{r load-data}
-health_raw <- read_csv("healthcare_prediction_dataset.csv", show_col_types = FALSE) %>%
+data_path <- if (requireNamespace("here", quietly = TRUE) &&
+                 file.exists(here::here("data", "healthcare_prediction_dataset.csv"))) {
+  here::here("data", "healthcare_prediction_dataset.csv")
+} else if (file.exists("../data/healthcare_prediction_dataset.csv")) {
+  "../data/healthcare_prediction_dataset.csv"
+} else {
+  "data/healthcare_prediction_dataset.csv"
+}
+
+health_raw <- read_csv(data_path, show_col_types = FALSE) %>%
   janitor::clean_names()
 
 glimpse(health_raw)
